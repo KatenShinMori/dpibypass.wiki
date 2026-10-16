@@ -3,13 +3,13 @@
 * **[Ana Sayfa / Genel Bakış](Home)**
 * **[Mimari ve Post-Quantum Bölme](Mimari-ve-Post-Quantum-Bolme)**
   * Saf Go WinDivert ABI (Sıfır CGO)
-  * 64 KiB LSO Arabellek Yönetimi
+  * Çekirdek Ağ Sürücüsü ve 64 KiB LSO
   * `X25519MLKEM768` Çok Paket TLS 1.3
   * Paket 2 TCP Sıra Devamlılığı Takibi
-  * `sni-mid` Sırasız Segmentasyon
-  * Düşük TTL ile DPI Zehirleme
+  * `sni-mid` Sırasız Bölümleme
+  * Düşük TTL ile Sahte Paket Enjeksiyonu
 * **[Sıfır-DNS, DoH ve Hosts Senkronizasyonu](Sifir-DNS-DoH-ve-Hosts-Senkronizasyonu)**
-  * Doğrudan Anycast DoH İstemcisi
+  * Doğrudan Anycast Şeffaf DoH Köprüsü
   * Otomatik Windows `hosts` Senkronizasyonu
   * Antivirüs WFP `impostor` Yakalama
   * `195.175.254.2` Gelen RST+ACK Önleyici
@@ -29,7 +29,7 @@
 
 ### 🇬🇧 [English Wiki](Home#english-documentation-summary)
 
-* **[Home / Overview](Home)**
+* **[Home / English Summary](Home#english-documentation-summary)**
 * **[Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting)**
   * Pure Go WinDivert ABI (Zero CGO)
   * 64 KiB LSO Buffer Handling

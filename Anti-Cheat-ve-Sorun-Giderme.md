@@ -2,24 +2,24 @@
 
 # Hile Koruması (Anti-Cheat) Uyumluluğu ve Sorun Giderme Rehberi
 
-Bu rehber; çekirdek düzeyindeki modern anti-cheat yazılımları ile WinDivert uyumluluğunu, gömülü WebUI üzerinden sunulan Hile Koruması Güvenli Modunun (`Pause / Resume Driver`) nasıl kullanılacağını, tek tıkla 3 aşamalı sistem kurtarma mekanizmasını (`stop-and-recover.bat`) ve karşılaşılabilecek tüm yaygın sorunların çözümlerini kapsamaktadır.
+Bu rehber; çekirdek düzeyindeki modern anti-cheat yazılımları ile `WinDivert64.sys` **Çekirdek Ağ Sürücüsü** uyumluluğunu, gömülü WebUI üzerinden sunulan **Hile Koruması Güvenli Modu** (`Pause / Resume Driver`) mekanizmasını, tek tıkla 3 aşamalı sistem kurtarma sürecini (`stop-and-recover.bat`) ve karşılaşılabilecek tüm yaygın sorunların çözümlerini kapsamaktadır.
 
 ---
 
-## 1. Çekirdek Düzeyi Hile Korumaları (Kernel Anti-Cheat) ve WinDivert
+## 1. Çekirdek Düzeyi Hile Korumaları (Kernel Anti-Cheat) ve Çekirdek Ağ Sürücüsü
 
 Günümüz rekabetçi çok oyunculu oyunları — Valorant, Fortnite, Rainbow Six Siege, Apex Legends, PUBG vb. — çekirdek modunda (Ring 0) çalışan gelişmiş hile koruma sistemleri kullanır. Bunların başında **Easy Anti-Cheat (EAC)**, **BattlEye (BE)**, **Riot Vanguard** ve **Call of Duty Ricochet** gelir.
 
 ### Çakışmanın Sebebi Nedir?
 * **Sürücü ve Tanıtıcı Taramaları:** Anti-cheat çekirdek sürücüleri, işletim sisteminde yüklü bulunan modülleri ve ağ filtreleme sürücülerine açılmış olan tanıtıcıları (handles) sürekli olarak tarar.
-* **Sezgisel Güvenlik Politikaları:** Ağ paketlerini yakalama ve manipüle etme yeteneğine sahip sürücüler (WinDivert gibi), teorik olarak oyunlarda yetkisiz ağ müdahaleleri için kötüye kullanılabileceğinden, bazı hile koruma sistemleri bellekte `WinDivert64.sys` yüklü gördüğünde oyunun açılışını tedbiren engeller veya hata verir.
+* **Sezgisel Güvenlik Politikaları:** Ağ paketlerini yakalama ve manipüle etme yeteneğine sahip bir **Çekirdek Ağ Sürücüsü** (WinDivert gibi), teorik olarak oyunlarda yetkisiz ağ müdahaleleri için kötüye kullanılabileceğinden, bazı hile koruma sistemleri bellekte `WinDivert64.sys` yüklü gördüğünde oyunun açılışını tedbiren engeller veya hata verir.
 
 ### `dpibypass` Çözümü: Hile Koruması Güvenli Modu (Anti-Cheat Safe Mode)
-Kullanıcıların oyuna girmeden önce bilgisayarı yeniden başlatmasına veya programı kaldırmasına gerek yoktur. `dpibypass`, yerel WebUI üzerinden tek tıkla çekirdek sürücüsünü bellekten tamamen tahliye eden ve oyun bittiğinde anında geri yükleyen dinamik bir güvenli mod sunar.
+Kullanıcıların oyuna girmeden önce bilgisayarı yeniden başlatmasına veya programı kaldırmasına gerek yoktur. `dpibypass`, yerel WebUI üzerinden tek tıkla **Çekirdek Ağ Sürücüsünü** bellekten tamamen tahliye eden ve oyun bittiğinde anında geri yükleyen dinamik bir **Hile Koruması Güvenli Modu** sunar.
 
 ---
 
-## 2. Gömülü WebUI ve Sürücü Duraklatma / Devam Ettirme (Pause / Resume Driver)
+## 2. Gömülü WebUI ve Hile Koruması Güvenli Modu (Pause / Resume Driver)
 
 Motor çalıştırıldığında (`start-bypass.bat` veya `dpibypass run --webui 127.0.0.1:8787`), `http://127.0.0.1:8787` adresinde yerel bir yönetim paneli açılır.
 
@@ -44,7 +44,7 @@ WebUI üzerinden **"Pause Driver"** butonuna tıklandığında (veya `POST /api/
 
 1. Açık olan WinDivert tanıtıcısı derhal kapatılır (`CloseHandle`).
 2. Windows Hizmet Kontrol Yöneticisi (SCM) üzerinden `WinDivert` servisinin durdurulması tetiklenir (`sc stop WinDivert`).
-3. `WinDivert64.sys` sürücüsü Windows çekirdek belleğinden (RAM) tamamen tahliye edilir.
+3. `WinDivert64.sys` **Çekirdek Ağ Sürücüsü** Windows çekirdek belleğinden (RAM) tamamen tahliye edilir.
 4. Vanguard, EAC veya BattlEye sistem taraması yaptığında, **çekirdek belleğinde WinDivert'e ait tek bir modül veya açık tanıtıcı bulunmaz**.
 5. Oyununuzu hiçbir takılma, yasaklanma veya güvenlik uyarısı riski olmadan güvenle oynayabilirsiniz.
 

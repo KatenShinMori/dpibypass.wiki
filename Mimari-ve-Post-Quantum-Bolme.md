@@ -2,21 +2,21 @@
 
 # Mimari ve Kuantum-Sonrası (Post-Quantum) Paket Bölme Derin İncelemesi
 
-Bu teknik doküman, `dpibypass` bünyesinde uygulanan paket düzeyindeki atlatma mimarisini, saf Go (Zero CGO) çekirdek kancasını, Windows Büyük Gönderim Boşaltması (LSO/TSO) arabellek mekanizmasını, Hibrit Kuantum-Sonrası TLS 1.3 çoklu paket parçalanmasını, sırasız (out-of-order) TCP segmentasyonunu ve servis sağlayıcı (ISS) derin paket inceleme (DPI) durum tablosu zehirleme tekniklerini tüm ayrıntılarıyla incelemektedir.
+Bu teknik doküman, `dpibypass` bünyesinde uygulanan tel düzeyindeki atlatma mimarisini, saf Go (Zero CGO) **Çekirdek Ağ Sürücüsü** kancasını, Windows Büyük Gönderim Boşaltması (LSO/TSO) arabellek mekanizmasını, Hibrit Kuantum-Sonrası TLS 1.3 çoklu paket parçalanmasını, **Sırasız Bölümleme** (out-of-order segmentation) tekniğini ve düşük TTL ile **Sahte Paket Enjeksiyonu** (fake packet injection middlebox poisoning) yöntemlerini tüm ayrıntılarıyla incelemektedir.
 
 ---
 
-## 1. Saf Go WinDivert ABI Bağlantısı (Sıfır CGO)
+## 1. Saf Go WinDivert ABI Bağlantısı ve Çekirdek Ağ Sürücüsü (Sıfır CGO)
 
 Birçok Windows paket yakalama aracı, `WinDivert.dll` kütüphanesiyle iletişim kurabilmek için C/C++ veya CGO köprülerine ihtiyaç duyar. `dpibypass`, CGO mekanizmasını tamamen dışlayarak Go standart kütüphanesinin yerel `syscall` yeteneklerini ve Windows x64 ABI yapılarını doğrudan kullanır.
 
 ### Neden Sıfır CGO (Zero CGO)?
 * **MinGW/GCC Bağımlılığının Ortadan Kalkması:** Proje, üçüncü parti harici bir C derleyicisine ihtiyaç duymadan standart `go build` komutuyla derlenir. Bu sayede taşınabilir, kararlı ve yaklaşık 8 MB boyutunda minimal bir ikili dosya (binary) elde edilir.
 * **Doğrudan Goroutine Entegrasyonu:** Paket yakalama ve işleme döngüleri doğrudan Go çalışma zamanı (runtime) üzerinde çalışır. Bu yapı; yüksek eşzamanlılık (concurrency), atomik sayaçlar ve Go `context.Context` ile yapılandırılmış temiz kapanma (graceful shutdown) olanağı sağlar.
-* **Sıfır Çalışma Zamanı Ek Yükü:** Çekirdek sürücüsünün dışa aktardığı giriş noktaları (`WinDivertOpen`, `WinDivertRecv`, `WinDivertSend`, `WinDivertClose`, `WinDivertSetParam`), `syscall.LazyProc` aracılığıyla x64 kayıtçılarından (registers) doğrudan çağrılır (`internal/divert/divert_windows.go`).
+* **Sıfır Çalışma Zamanı Ek Yükü:** **Çekirdek Ağ Sürücüsünün** dışa aktardığı giriş noktaları (`WinDivertOpen`, `WinDivertRecv`, `WinDivertSend`, `WinDivertClose`, `WinDivertSetParam`), `syscall.LazyProc` aracılığıyla x64 kayıtçılarından (registers) doğrudan çağrılır (`internal/divert/divert_windows.go`).
 
 ### WinDivert Yakalama Mimarisi
-`WinDivert64.sys` çekirdek sürücüsü, Windows Filtreleme Platformu (WFP - Windows Filtering Platform) üzerinde bir çağrı kancası (callout) oluşturur. `internal/divert/types_windows.go` dosyasında tanımlanan üretim filtre dizesi şöyledir:
+`WinDivert64.sys` **Çekirdek Ağ Sürücüsü**, Windows Filtreleme Platformu (WFP - Windows Filtering Platform) üzerinde bir çağrı kancası (callout) oluşturur. `internal/divert/types_windows.go` dosyasında tanımlanan üretim filtre dizesi şöyledir:
 
 ```go
 FilterOutboundProduction = "outbound and !impostor and !loopback and ((ip and tcp and (ip.DstAddr == 195.175.254.2 or ((ip.DstAddr != 1.1.1.1 and ip.DstAddr != 1.0.0.1 and ip.DstAddr != 8.8.8.8 and ip.DstAddr != 8.8.4.4) and (tcp.DstPort == 80 or tcp.DstPort == 443) and tcp.PayloadLength > 0))) or (ipv6 and tcp and (tcp.DstPort == 80 or tcp.DstPort == 443) and (tcp.Syn or tcp.PayloadLength > 0)) or (udp and udp.DstPort == 443))"
@@ -127,9 +127,9 @@ Eğer 4'lü demet (Kaynak IP, Hedef IP, Kaynak Port, Hedef Port) ve `SeqNum`, be
 
 ---
 
-## 4. `sni-mid` Sırasız Segmentasyon (Out-of-Order Splitting)
+## 4. `sni-mid` Sırasız Bölümleme (Out-of-Order Splitting)
 
-SNI alan adını taşıyan paket (ister Paket 1 ister Paket 2 olsun) yakalandığında, `dpibypass` alan adının ofsetini `internal/tlsparse` paketiyle tam olarak belirler.
+SNI alan adını taşıyan paket (ister Paket 1 ister Paket 2 olsun) yakalandığında, `dpibypass` alan adının ofsetini `internal/tlsparse` paketiyle tam olarak belirler ve akışı **Sırasız Bölümleme** tekniğiyle ikiye ayırır.
 
 ### Devam Segmentinde SNI Ayrıştırma
 `tlsparse.FindContinuationSNI(payload)`, devam segmentini tarayarak `0x0000` (Server Name Indication) TLS uzantı tipini bulur. Tespit edildiğinde, alan adı dizesinin tam ortasını hesaplar:
@@ -142,7 +142,7 @@ Segment 1:   ... "disco"
 Segment 2:   "rd.com" ...
 ```
 
-### Sırasız Enjeksiyon Sırası
+### Sırasız Bölümleme Enjeksiyon Sırası
 `packetlab.SplitIPv4TCPPacket(packet, splitOffset)`, orijinal IP paketini geçerli iki bağımsız TCP segmentine böler; IP Total Length, TCP Sequence Number değerlerini yeniden hesaplar ve RFC 791 / RFC 793 sağlama toplamlarını (checksum) günceller.
 
 Motor, parçaları tel üzerine **Segment 2'yi Segment 1'den ÖNCE** göndererek enjekte eder:
@@ -150,7 +150,7 @@ Motor, parçaları tel üzerine **Segment 2'yi Segment 1'den ÖNCE** göndererek
 2. *(İsteğe bağlı paket arası gecikme: 1–2 ms)*.
 3. **Segment 1 Gönderilir:** Daha düşük TCP sıra numarasına sahip olan ve `"disco"` parçasını taşıyan segment.
 
-### Sırasız Segmentasyon Neden DPI'ı Atlatır?
+### Sırasız Bölümleme Neden DPI'ı Atlatır?
 * **Doğrusal Akış İncelemesinin Kırılması:** ISS DPI donanımları, kabin başına 100+ Gbps veri işleyen yüksek hızlı donanımlardır. Milyonlarca anlık akış için devasa TCP birleştirme (reassembly) kuyrukları ayıramazlar.
 * **İmza Eşleştirme Başarısızlığı:** Segment 2 hatta ilk geldiğinde, DPI donanımı paketin yükünü inceler. Başında ne geçerli bir TLS ClientHello başlığı ne de anlamlı bir alan adı bulamaz; akışı incelenmeye değer görmeyerek geçer.
 * **Hedef Sunucu Tarafında Kusursuz Birleştirme:** Gerçek hedef sunucu (Discord / Cloudflare edge), RFC 793 standardına tam uyumlu tam teşekküllü bir TCP yığınına sahiptir. Segment 2'yi alma arabelleğinde tutar, ardından gelen Segment 1 ile birleştirerek TLS 1.3 el sıkışmasını eksiksiz tamamlar.
@@ -174,9 +174,9 @@ Yükü 1400 baytı aşan herhangi bir segment, ağa sürülmeden önce otomatik 
 
 ---
 
-## 6. Düşük TTL ile DPI Durum Tablosunu Zehirleme (Fake Packet Poisoning)
+## 6. Düşük TTL ile Sahte Paket Enjeksiyonu (Fake Packet Poisoning)
 
-Sırasız paketleri de yeniden birleştirebilen daha gelişmiş ISS DPI kutularına karşı `dpibypass`, segmentasyon tekniğini **Düşük TTL'li Sahte Paket Zehirlemesi** ile birleştirir.
+Sırasız paketleri de yeniden birleştirebilen daha gelişmiş ISS DPI kutularına karşı `dpibypass`, **Sırasız Bölümleme** tekniğini **Düşük TTL'li Sahte Paket Enjeksiyonu** ile birleştirir.
 
 ```text
 İstemci (Bilgisayar)               ISS DPI Kutusu (4. Sekme)                  Hedef Sunucu (12. Sekme)
@@ -192,7 +192,7 @@ Sırasız paketleri de yeniden birleştirebilen daha gelişmiş ISS DPI kutular�
    |                                                               [TLS 1.3 Kuruldu]   |
 ```
 
-### Sahte Paket Sentezinin Ayrıntıları
+### Sahte Paket Enjeksiyonu Sentezinin Ayrıntıları
 `packetlab.SynthesizeFakeIPv4TCPPacket` fonksiyonu aracılığıyla:
 1. **Birebir Aynı 4'lü Demet:** Gerçek bağlantının Kaynak IP, Hedef IP, Kaynak Port ve Hedef Port bilgileri kullanılır.
 2. **Birebir Aynı TCP Sıra Numarası:** Desenkronize edilen gerçek segmentin tam sıra numarası atanır.
@@ -202,7 +202,7 @@ Sırasız paketleri de yeniden birleştirebilen daha gelişmiş ISS DPI kutular�
 Sahte paket, 3. veya 4. sekmede yer alan ISS DPI kutusuna ulaşır; DPI kutusu zararsız alan adını görüp akışı "temiz" olarak etiketler. Sahte paket hemen bir sonraki yönlendiricide TTL=0 olduğu için imha edilir ve gerçek Discord sunucusuna asla varmaz. Arkasından gelen normal TTL'li (64) gerçek parçalar ise DPI kutusunu zahmetsizce geçerek sunucuya ulaşır.
 
 ### Desteklenen Tel Düzeyi Evasion Profilleri
-* **`ttl`:** Düşük TTL'li sahte paket ve ardından sırasız gerçek segmentler.
+* **`ttl`:** Düşük TTL'li sahte paket ve ardından sırasız gerçek segmentler (**Sahte Paket Enjeksiyonu**).
 * **`wrong-chksum`:** Bozuk RFC 793 TCP sağlama toplamına sahip sahte paket. Sağlama toplamını kontrol etmeyen DPI cihazları paketi kabul eder; gerçek sunucu işletim sistemi ise paketi varışta çöpe atar.
 * **`both`:** Hem düşük TTL hem de bozuk checksum bir arada uygulanır.
 * **`multi-ttl`:** Eşit Maliyetli Çoklu Yol (ECMP) yönlendirme dalgalanmalarına karşı ardışık iki farklı TTL (örneğin TTL 4 ve TTL 3) ile çift sahte paket gönderilir.

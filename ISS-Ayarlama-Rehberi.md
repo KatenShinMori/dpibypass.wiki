@@ -20,13 +20,13 @@ Türkiye'deki internet servis sağlayıcıları, DPI (Derin Paket İnceleme) cih
 
 ---
 
-## 2. Neden "TTL" (Time-To-Live) Değeri Hayati Önem Taşır?
+## 2. Neden Düşük TTL ile Sahte Paket Enjeksiyonu Hayati Önem Taşır?
 
 IPv4 başlığında yer alan **TTL (Yaşam Süresi)** alanı, bir paketin internet üzerindeki yönlendiricilerden (router) kaç kez geçebileceğini belirleyen bir sayaçtır. Paket her bir yönlendiriciden geçtiğinde TTL değeri 1 azaltılır; TTL değeri 0'a ulaştığında paket derhal yok edilir (drop edilir).
 
-* **Temel Amaç:** İçinde zararsız bir alan adı (örneğin `www.example.com`) bulunan sentetik bir sahte paketi **düşük bir TTL** (genellikle 3 veya 4) ile hatta sürmek.
+* **Temel Amaç:** İçinde zararsız bir alan adı (örneğin `www.example.com`) bulunan sentetik bir sahte paketi **düşük bir TTL** (genellikle 3 veya 4) ile **Sahte Paket Enjeksiyonu** yöntemiyle hatta sürmek.
 * **Mekanizma:** Bu sahte paket, eviniz ile Discord sunucuları arasında 3. veya 4. sekmede bekleyen servis sağlayıcı sansür cihazına (DPI middlebox) ulaşır. DPI cihazı bu paketi gerçek sanarak hafızasını zararsız alan adıyla doldurur (zehirlenir). Ardından paket bir sonraki router'a ulaştığında TTL 0 olduğu için düşer ve gerçek Discord sunucusuna asla varmaz.
-* **Sonuç:** Hemen arkasından gönderilen gerçek ve bölünmüş paketler (normal TTL 64 ile) servis sağlayıcının denetimini zahmetsizce aşarak Discord sunucusuna tertemiz ulaşır.
+* **Sonuç:** Hemen arkasından gönderilen gerçek ve **Sırasız Bölümleme** uygulanmış paketler (normal TTL 64 ile) servis sağlayıcının denetimini zahmetsizce aşarak Discord sunucusuna tertemiz ulaşır.
 
 ---
 
@@ -43,13 +43,13 @@ powershell -ExecutionPolicy Bypass -File .\test-live.ps1 -NoPause
 
 ### Değerlendirilen 8 Atlatma Profili
 1. **Profil 1 (Bölme + Bozuk Checksum):** Segment 2 önce basılır; bozuk RFC 793 TCP sağlama toplamına sahip sahte bir ClientHello gönderilir (`fake_mode: "wrong-chksum"`).
-2. **Profil 2 (Bölme + TTL 5):** Segment 2 önce basılır; 5 sekme ömürlü sahte ClientHello gönderilir.
+2. **Profil 2 (Bölme + TTL 5):** Segment 2 önce basılır; 5 sekme ömürlü **Sahte Paket Enjeksiyonu** yapılır.
 3. **Profil 3 (Bölme + TTL 4 — En Çok Tavsiye Edilen Altın Oran):** Segment 2 önce basılır; 4 sekme ömürlü sahte paket gönderilir. Türk Telekom ve Turkcell Superonline fiber/VDSL hatlarında %99 başarı oranına sahiptir.
 4. **Profil 4 (Bölme + TTL 6):** Daha derin yönlendirici topolojisine sahip hatlar için 6 sekme ömürlü sahte paket.
 5. **Profil 5 (Kombine TTL 5 + Bozuk Checksum + 2ms Gecikme):** Hem TTL 5 hem de bozuk sağlama toplamı uygulanır ve Segment 1 gönderilmeden önce hatta 2 ms gecikme eklenir.
-6. **Profil 6 (Saf Sırasız Bölme):** Sahte paket gönderilmez; yalnızca `sni-mid` noktasından sırasız bölme uygulanır (`fake_mode: "none"`).
+6. **Profil 6 (Saf Sırasız Bölümleme):** Sahte paket gönderilmez; yalnızca `sni-mid` noktasından **Sırasız Bölümleme** uygulanır (`fake_mode: "none"`).
 7. **Profil 7 (Bölme + TTL 3):** Santrale veya OLT cihazına çok yakın olan aboneler için ultra-yakın DPI profili.
-8. **Profil 8 (Çift TTL 4+3):** Eşit Maliyetli Çoklu Yol (ECMP) yönlendirme dalgalanmalarına karşı ardışık olarak hem TTL 4 hem de TTL 3 sahte paketleri gönderilir.
+8. **Profil 8 (Çift TTL 4+3):** Eşit Maliyetli Çoklu Yol (ECMP) yönlendirme dalgalanmalarına karşı ardışık olarak hem TTL 4 hem de TTL 3 **Sahte Paket Enjeksiyonu** uygulanır.
 
 ### Test Çıktısının Değerlendirilmesi
 Test tamamlandığında ekranda özet tablosu görüntülenir ve `live-test-report.txt` dosyası oluşturulur:

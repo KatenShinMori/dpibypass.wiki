@@ -2,7 +2,7 @@
 
 # Sıfır-DNS, DoH ve Windows Hosts Senkronizasyonu Derin İncelemesi
 
-Bu doküman, `dpibypass` motorunun DNS müdahalelerini ve zehirlemelerini nasıl bertaraf ettiğini, servis sağlayıcı sinkhole (kara delik) tuzaklarını nasıl etkisiz kıldığını, üçüncü parti güvenlik yazılımlarıyla (Kaspersky vb.) WFP düzeyindeki uyumunu ve kısıtlı hizmetler için temiz alan adı çözümlemesini nasıl garanti altına aldığını açıklamaktadır.
+Bu doküman, `dpibypass` motorunun DNS müdahalelerini ve zehirlemelerini nasıl bertaraf ettiğini, servis sağlayıcı sinkhole (kara delik) tuzaklarını nasıl etkisiz kıldığını, üçüncü parti güvenlik yazılımlarıyla (Kaspersky vb.) WFP düzeyindeki uyumunu, yerleşik **Şeffaf DoH Köprüsü** mekanizmasını ve kısıtlı hizmetler için temiz alan adı çözümlemesini nasıl garanti altına aldığını açıklamaktadır.
 
 ---
 
@@ -28,9 +28,9 @@ Eğer sistem DNS çözümleyicisi zehirlenmiş durumdayken Discord çalıştır�
 
 ---
 
-## 2. Sıfır-DNS Önyüklemeli DoH İstemcisi (Zero-DNS Bootstrap DoH)
+## 2. Sıfır-DNS Önyüklemeli Şeffaf DoH Köprüsü (Zero-DNS Bootstrap DoH)
 
-Bypass motoru başlatılmadan önce sistemin yerel DNS çözümleyicilerinin zaten zehirlenmiş veya engellenmiş olabileceği göz önüne alınarak, `dpibypass` yerel işletim sistemi çözümleyicilerine asla güvenmez. `internal/dnsdoh/client.go` içerisinde **Sıfır-DNS Önyüklemeli DoH İstemcisi** barındırır.
+Bypass motoru başlatılmadan önce sistemin yerel DNS çözümleyicilerinin zaten zehirlenmiş veya engellenmiş olabileceği göz önüne alınarak, `dpibypass` yerel işletim sistemi çözümleyicilerine asla güvenmez. `internal/dnsdoh/client.go` içerisinde **Sıfır-DNS Önyüklemeli Şeffaf DoH Köprüsü** barındırır.
 
 ### Sabit Anycast HTTPS Uç Noktaları
 DoH istemcisi, `cloudflare-dns.com` veya `dns.google` alan adlarının IP adreslerini bulmak için standart sistem DNS sorgusu yapmak yerine, doğrudan sabitlenmiş global Anycast IPv4 adreslerine HTTPS üzerinden bağlanır:
@@ -120,7 +120,7 @@ Eğer bir WinDivert filtre dizesi standart olarak şu şekilde tanımlanırsa:
 ```text
 outbound and !impostor and udp.DstPort == 53   <-- KRİTİK HATA!
 ```
-`impostor` değeri doğru (true) olduğu için WinDivert bu paketi yok sayar! Sonuç olarak DNS sorgusu yerel DoH köprüsünü tamamen pas geçerek ISS ağ geçidine ulaşır ve zehirlenir.
+`impostor` değeri doğru (true) olduğu için WinDivert bu paketi yok sayar! Sonuç olarak DNS sorgusu **Şeffaf DoH Köprüsünü** tamamen pas geçerek ISS ağ geçidine ulaşır ve zehirlenir.
 
 ### `dpibypass` Mimarisiyle Kesin Çözüm
 `internal/divert/types_windows.go` dosyasında `FilterOutboundWithDNS` filtresi, UDP port 53'ü `!impostor` şartından tamamen muaf tutar ve ek olarak TCP port 53'ü de kapsar:
@@ -129,7 +129,7 @@ outbound and !impostor and udp.DstPort == 53   <-- KRİTİK HATA!
 FilterOutboundWithDNS = "outbound and !loopback and ((udp and udp.DstPort == 53) or (!impostor and ((ip and tcp and (ip.DstAddr == 195.175.254.2 or tcp.DstPort == 53 or ((ip.DstAddr != 1.1.1.1 and ip.DstAddr != 1.0.0.1 and ip.DstAddr != 8.8.8.8 and ip.DstAddr != 8.8.4.4) and (tcp.DstPort == 80 or tcp.DstPort == 443) and tcp.PayloadLength > 0))) or (ipv6 and tcp and (((tcp.DstPort == 80 or tcp.DstPort == 443) and (tcp.Syn or tcp.PayloadLength > 0)) or tcp.DstPort == 53)) or (udp and udp.DstPort == 443))))"
 ```
 
-Mantıksal yapıda `(udp and udp.DstPort == 53)` ifadesi `impostor` bayrağından bağımsız kılındığı için, Kaspersky veya ESET paketi inceleyip yeniden bassa dahi `dpibypass` DNS paketini güvenle yakalar. Ayrıca TCP 53 desteği, RFC 7766 TCP DNS geri dönüşlerinin de sansüre sızmasını engeller.
+Mantıksal yapıda `(udp and udp.DstPort == 53)` ifadesi `impostor` bayrağından bağımsız kılındığı için, Kaspersky veya ESET paketi inceleyip yeniden bassa dahi `dpibypass` **Çekirdek Ağ Sürücüsü** DNS paketini güvenle yakalar. Ayrıca TCP 53 desteği, RFC 7766 TCP DNS geri dönüşlerinin de sansüre sızmasını engeller.
 
 ---
 
@@ -202,7 +202,7 @@ Eğer ISS IPv6 paketlerini cevapsız bırakırsa veya sansür orta kutusunda tak
 
 `dpibypass`, bu gecikmeleri iki adımlı bir mimariyle önler:
 1. **IPv6 DNS `NODATA` Sentezi:** Hedef alan adları için gelen `AAAA` (IPv6) DNS sorguları yakalandığında, motor istemciye anında boş bir `NODATA` yanıtı döner.
-2. **Giden IPv6 TCP SYN Paketlerinin Bastırılması:** `FilterOutboundProduction` kuralı dahilinde, port 80 ve 443'e giden IPv6 TCP SYN paketleri yakalanarak düşürülür (`ActionDropIPv6TCP`).
+2. **Giden IPv6 TCP SYN Paketlerinin Bastırılması:** `FilterOutboundProduction` kuralı dahilinde, port 80 ve 443'e giden IPv6 TCP SYN paketleri **Çekirdek Ağ Sürücüsü** tarafından yakalanarak düşürülür (`ActionDropIPv6TCP`).
 
 Böylece işletim sisteminin Happy Eyeballs mekanizması hiçbir gecikme yaşamadan doğrudan tam korumalı IPv4 rotasını seçer ve kesintisiz bağlantı sağlanır.
 
