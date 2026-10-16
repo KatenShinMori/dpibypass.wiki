@@ -1,122 +1,149 @@
-# dpibypass — Technical Documentation Wiki
+# dpibypass — Resmi Teknik Wiki ve Kullanım Rehberi
 
-Welcome to the official technical documentation wiki for **dpibypass**, a pure Go wire-level Deep Packet Inspection (DPI) evasion engine and resilient DNS bridge designed specifically for Windows x64.
+> 🇹🇷 **Türkçe Dokümantasyon (Varsayılan)** | 🇬🇧 [English Documentation Summary](#english-documentation-summary)
 
----
+**dpibypass**, Windows x64 işletim sistemleri için saf Go (Zero CGO) ile sıfırdan geliştirilmiş, tel düzeyinde (wire-level) Derin Paket İnceleme (DPI) atlatma motoru ve şeffaf DoH (DNS-over-HTTPS) çözümleyicisidir. 
 
-## Wiki Documentation Index
-
-Explore the comprehensive technical guides below:
-
-1. **[Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting)**
-   * Pure Go WinDivert ABI harness (zero CGO / standard syscall interface).
-   * 64 KiB buffer management for Windows Large Send Offload (LSO/TSO).
-   * Multi-packet `X25519MLKEM768` Post-Quantum TLS 1.3 ClientHello handling.
-   * Packet 2 TCP sequence continuation tracking (`pqPacketTracker`).
-   * `sni-mid` out-of-order TCP segmentation and MTU `<= 1400` clamping.
-   * Low-TTL middlebox poisoning (fake dummy packet synthesis).
-
-2. **[Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync)**
-   * Zero-DNS bootstrap DoH resolver using direct Anycast HTTPS (`1.1.1.1` / `8.8.8.8`).
-   * Automated atomic `# BEGIN DPIBYPASS MANAGED HOSTS` synchronization with backup.
-   * Kaspersky & third-party antivirus WFP `impostor` UDP-53 capture.
-   * Inbound TCP `RST+ACK` sinkhole killer (`195.175.254.2`) and rate-limited DNS flusher.
-   * IPv6 Happy Eyeballs fallback (RFC 8305) via IPv6 TCP SYN suppression and DNS NODATA.
-
-3. **[ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN))**
-   * Detailed breakdown for Turkish ISPs: Türk Telekom, Turkcell Superonline, Vodafone Net, Türksat Kablonet, and TurkNet.
-   * Automated profile benchmarking with `.\test-live.ps1` (evaluating all 8 evasion profiles).
-   * Automated packet tuning with `dpibypass.exe tune --domains discord.com,www.roblox.com --apply`.
-   * Complete Turkish language guide (Türkçe Detaylı Yapılandırma Rehberi).
-
-4. **[Anti-Cheat & Troubleshooting Guide](Anti-Cheat-&-Troubleshooting)**
-   * Embedded loopback WebUI (`http://127.0.0.1:8787`) with CSRF & DNS-rebinding defense.
-   * Anti-Cheat Safe Mode (`Pause / Resume Driver` toggle) for Easy Anti-Cheat, BattlEye, and Vanguard.
-   * Unified 3-phase crash recovery (`stop-and-recover.bat` & `dpibypass recover`).
-   * Troubleshooting common issues (Chromium HostCache poisoning, driver load errors, AV false positives).
+Bu resmi wiki; çekirdek sürücü mimarisini, Kuantum-Sonrası (Post-Quantum) TLS 1.3 paket bölme tekniğini, Türkiye'deki internet servis sağlayıcılarına (Türk Telekom, Superonline, Vodafone, Kablonet, TurkNet) özel optimizasyonları ve anti-cheat uyumluluk mekanizmalarını detaylandırmaktadır.
 
 ---
 
-## 1-Click Launcher Suite
+## 🇹🇷 Türkçe Dokümantasyon Dizini
 
-The project includes pre-configured, auto-elevating batch scripts and PowerShell automation tools located in the root repository folder:
+Aşağıdaki teknik rehberlerden dilediğinizi inceleyebilirsiniz:
 
-| Launcher Script | Purpose & Operational Flow |
+1. **[Mimari ve Post-Quantum Bölme](Mimari-ve-Post-Quantum-Bolme)**
+   * Saf Go WinDivert ABI mekanizması (standart Windows x64 syscall arayüzü, CGO / MinGW bağımlılığı yok).
+   * 64 KiB LSO / TSO (Large Send Offload) arabellek yönetimi.
+   * Chromium ve Discord `X25519MLKEM768` Hibrit Kuantum-Sonrası TLS 1.3 el sıkışması analizi.
+   * Paket 2 TCP sıra devamlılığı takibi (`pqPacketTracker`).
+   * `sni-mid` sırasız (out-of-order) TCP segmentasyonu ve MTU `<= 1400` bayt sınırlaması (clamping).
+   * Düşük TTL (Hop Count) ile servis sağlayıcı DPI durum tablosunu zehirleme (fake packet poisoning).
+
+2. **[Sıfır-DNS, DoH ve Hosts Senkronizasyonu](Sifir-DNS-DoH-ve-Hosts-Senkronizasyonu)**
+   * Sıfır-DNS (Zero-DNS) doğrudan IP Anycast HTTPS istemcisi (`1.1.1.1` / `8.8.8.8`).
+   * Otomatik atomik `# BEGIN / # END DPIBYPASS MANAGED HOSTS` senkronizasyonu ve `.bak` yedekleme.
+   * Kaspersky ve üçüncü parti antivirüs WFP `impostor` UDP-53 çağrılarının yakalanması.
+   * Türk Telekom `195.175.254.2` sinkhole IP'sine karşı gelen TCP `RST+ACK` koruyucusu.
+   * RFC 8305 Happy Eyeballs gecikmelerini önleyen IPv6 TCP SYN engelleme ve DNS NODATA sentezi.
+
+3. **[ISS Ayarlama Rehberi](ISS-Ayarlama-Rehberi)**
+   * Türk Telekom, Turkcell Superonline, Vodafone Net, Türksat Kablonet ve TurkNet için detaylı sansür topolojisi.
+   * `.\test-live.ps1` ile 8 farklı tel düzeyi atlatma profilinin canlı otomatik kıyaslaması (benchmark).
+   * `.\dpibypass.exe tune --domains discord.com,www.roblox.com --apply` ile otomatik TTL tespiti ve kalibrasyonu.
+   * Adım adım ISS optimizasyon ve profil seçim kılavuzu.
+
+4. **[Anti-Cheat ve Sorun Giderme](Anti-Cheat-ve-Sorun-Giderme)**
+   * Gömülü yerel WebUI (`http://127.0.0.1:8787`) üzerinden Hile Koruması Güvenli Modu (`Pause / Resume Driver`).
+   * Easy Anti-Cheat (EAC), BattlEye (BE) ve Riot Vanguard uyumluluğu.
+   * Tek tıkla 3 aşamalı birleşik sistem kurtarma (`stop-and-recover.bat` & `dpibypass recover`).
+   * Chromium HostCache zehirlenmesi, sürücü yükleme engelleri ve sık karşılaşılan sorunların çözümü.
+
+---
+
+## Tek Tıkla Başlatıcı Paketi (1-Click Launchers)
+
+Proje ana dizininde, doğrudan Yönetici yetkisine yükselen hazır `.bat` ve PowerShell betikleri yer almaktadır:
+
+| Başlatıcı Dosya | Görevi ve Çalışma Akışı |
 |---|---|
-| **`launch-discord.bat`** | **Automated Discord Launcher & HostCache Shield.**<br>1. Auto-elevates to Administrator.<br>2. Terminates any stuck `Discord.exe` or `Update.exe` processes.<br>3. Starts `dpibypass.exe run` in the background with WebUI.<br>4. Flushes the Windows DNS cache and verifies clean IP resolution for Discord domains.<br>5. Aborts launch if ISP sinkhole (`195.175.254.2`) is detected to prevent Chromium HostCache poisoning.<br>6. Launches Discord desktop client cleanly. |
-| **`start-bypass.bat`** | **Stand-alone Wire Engine & WebUI Launcher.**<br>1. Auto-elevates to Administrator.<br>2. Stops any lingering `dpibypass` processes and unloads previous driver instances.<br>3. Flushes OS DNS cache.<br>4. Starts `dpibypass run --config config.json --webui 127.0.0.1:8787`.<br>5. Opens the interactive console and embedded WebUI dashboard. |
-| **`stop-and-recover.bat`** | **1-Click System Recovery & Driver Cleanup.**<br>1. Auto-elevates to Administrator.<br>2. Terminates running `dpibypass.exe` instances.<br>3. Executes `dpibypass.exe recover` to restore system proxy settings, cleanly unload `WinDivert64.sys`, remove the managed `hosts` file block, and flush the Windows DNS resolver cache. |
-| **`test-live.ps1`** | **Automated Multi-Profile Benchmark & Diagnostics.**<br>1. Validates `WinDivert64.sys` Authenticode digital signature.<br>2. Runs a baseline connectivity probe against target domains.<br>3. Evaluates 8 discrete wire evasion profiles (Split + TTL 3/4/5/6, Bad Checksum, Combined, Multi-TTL) with live curl requests.<br>4. Generates a comprehensive summary report (`live-test-report.txt`). |
+| **`launch-discord.bat`** | **Otomatik Discord Başlatıcı & HostCache Kalkanı.**<br>1. Otomatik olarak Yönetici haklarına yükselir.<br>2. Bellekte takılı kalmış `Discord.exe` ve `Update.exe` süreçlerini güvenle sonlandırır.<br>3. `dpibypass.exe run` motorunu arka planda WebUI ile başlatır.<br>4. Windows DNS önbelleğini temizler ve Discord alan adlarının temiz IP çözümlemesini doğrular.<br>5. Chromium HostCache zehirlenmesini önlemek için ISS sinkhole IP'si (`195.175.254.2`) tespit edilirse Discord açılışını durdurur.<br>6. Discord masaüstü istemcisini temiz şekilde başlatır. |
+| **`start-bypass.bat`** | **Bağımsız Paket Motoru ve WebUI Başlatıcı.**<br>1. Otomatik olarak Yönetici haklarına yükselir.<br>2. Önceki `dpibypass` süreçlerini ve sürücü kancalarını durdurup temizler.<br>3. İşletim sistemi DNS önbelleğini temizler.<br>4. `dpibypass run --config config.json --webui 127.0.0.1:8787` komutunu yürütür.<br>5. Etkileşimli konsolu ve yerel WebUI kontrol panelini kullanıma sunar. |
+| **`stop-and-recover.bat`** | **Tek Tıkla Sistem Kurtarma ve Sürücü Temizliği.**<br>1. Otomatik olarak Yönetici haklarına yükselir.<br>2. Çalışan `dpibypass.exe` süreçlerini sonlandırır.<br>3. `dpibypass.exe recover` komutunu çalıştırarak sistem proxy ayarlarını sıfırlar, `WinDivert64.sys` çekirdek sürücüsünü bellekten tahliye eder, `hosts` dosyasındaki yönetilen bloğu temizler ve Windows DNS önbelleğini boşaltır. |
+| **`test-live.ps1`** | **Otomatik Çoklu Profil Kıyaslama ve Tanılama Aracı.**<br>1. `WinDivert64.sys` Authenticode dijital imzasını doğrular.<br>2. Hedef alan adlarına temel bağlantı kontrolü (baseline probe) uygular.<br>3. 8 farklı tel düzeyi atlatma profilini (Split + TTL 3/4/5/6, Bozuk Checksum, Kombine, Çoklu TTL) canlı isteklerle test eder.<br>4. Kapsamlı bir özet raporu (`live-test-report.txt`) üretir. |
 
 ---
 
-## High-Level Architecture Flow
+## Üst Düzey Paket Akış Mimarisi
 
 ```text
 +-----------------------------------------------------------------------------------+
-|                            Client Application Layer                               |
-|        (Discord Desktop / Chromium Electron / Roblox / Web Browser)               |
+|                            İstemci Uygulama Katmanı                               |
+|        (Discord Desktop / Chromium Electron / Roblox / Web Tarayıcı)              |
 +-----------------------------------------------------------------------------------+
                                          |
-                                         | 1. Connects to clean IP via hosts sync
+                                         | 1. hosts eşitlemesi ile doğrudan temiz IP'ye bağlanır
                                          v
 +-----------------------------------------------------------------------------------+
-|                         Windows TCP/IP Network Stack                              |
-|           (Large Send Offload / Post-Quantum TLS 1.3 ClientHello Packets)         |
+|                         Windows TCP/IP Ağ Yığını                                  |
+|           (Large Send Offload / Kuantum-Sonrası TLS 1.3 ClientHello Paketleri)     |
 +-----------------------------------------------------------------------------------+
                                          |
-                                         | WinDivert Kernel Hook (!impostor, TCP 80/443, UDP 53)
+                                         | WinDivert Çekirdek Kancası (!impostor, TCP 80/443, UDP 53)
                                          v
 +-----------------------------------------------------------------------------------+
-|                        dpibypass Wire Processing Engine                           |
+|                        dpibypass Tel Düzeyi İşleme Motoru                         |
 |                                                                                   |
-|  [Fast-Path Filter] ------> Non-target traffic passed with 0 allocations          |
+|  [Hızlı Filtre] -----------> Hedef dışı trafik 0 bellek tahsisiyle doğrudan geçer |
 |                                                                                   |
-|  [UDP-53 DNS Interceptor] -> DoH Anycast (1.1.1.1 / 8.8.8.8) + Impostor Capture   |
+|  [UDP-53 DNS Yakalayıcı] --> Anycast DoH (1.1.1.1 / 8.8.8.8) + Impostor Yakalama |
 |                                                                                   |
-|  [Sinkhole Killer] -------> Intercepts 195.175.254.2 -> Inbound TCP RST+ACK       |
+|  [Sinkhole Koruyucu] ------> 195.175.254.2 yakalanır -> Gelen TCP RST+ACK basılır |
 |                                                                                   |
-|  [Post-Quantum Tracker] --> Matches Packet 2 seq continuation (X25519MLKEM768)   |
+|  [Post-Quantum Takipçisi] -> Paket 2 sıra devamlılığı eşleştirilir (ML-KEM-768)   |
 |                                                                                   |
-|  [Desync Engine] ---------> Synthesize Low-TTL Fake Packet (TTL 3/4)              |
-|                                 + Out-of-Order Segment 2 before Segment 1         |
-|                                 + MTU Clamping (<= 1400 bytes)                    |
+|  [Desenkronizasyon Motoru]-> Düşük TTL Sahte Paket (TTL 3/4) Enjeksiyonu          |
+|                                 + Sırasız Segment 2 (Segment 1'den Önce)          |
+|                                 + MTU Sınırlama (<= 1400 bayt)                    |
 +-----------------------------------------------------------------------------------+
                                          |
-                                         | Injected back onto wire via WinDivertSend
+                                         | WinDivertSend ile yeniden ağa basılır
                                          v
 +-----------------------------------------------------------------------------------+
-|                         ISP Deep Packet Inspection (DPI)                          |
-|         (Middlebox receives fake packet -> State desynchronized / poisoned)       |
+|                         ISS Derin Paket İnceleme (DPI)                            |
+|        (DPI kutusu sahte paketi alır -> Durum tablosu zehirlenir / desenkronize) |
 +-----------------------------------------------------------------------------------+
                                          |
-                                         | Real out-of-order fragments arrive cleanly
+                                         | Gerçek sırasız parçalar kayıpsız geçer
                                          v
 +-----------------------------------------------------------------------------------+
-|                       Target Destination Server (Remote)                          |
-|         (Reassembles TCP segments -> Completes valid TLS 1.3 Handshake)           |
+|                       Hedef Sunucu (Discord / Cloudflare Edge)                    |
+|         (TCP segmentlerini RFC 793 ile birleştirir -> TLS 1.3 kurulur)            |
 +-----------------------------------------------------------------------------------+
 ```
 
 ---
 
-## Quick Start & Prerequisites
+## Sistem Gereksinimleri ve Hızlı Başlangıç
 
-### System Requirements
-* **Operating System:** Windows 10 or Windows 11 (64-bit `amd64` architecture only).
-* **Privileges:** Administrator elevation (required to open kernel packet handles and modify `C:\Windows\System32\drivers\etc\hosts`).
-* **Driver Files:** Microsoft-signed `WinDivert.dll` and `WinDivert64.sys` (version 2.2.2) present in the executable working directory.
+### Sistem Gereksinimleri
+* **İşletim Sistemi:** Windows 10 veya Windows 11 (yalnızca 64-bit `amd64` mimarisi).
+* **Yetkiler:** Yönetici Hakları (Çekirdek paket tanıtıcısı açmak ve `C:\Windows\System32\drivers\etc\hosts` dosyasını güncellemek için zorunludur).
+* **Sürücü Dosyaları:** Microsoft imzalı `WinDivert.dll` ve `WinDivert64.sys` (sürüm 2.2.2) dosyalarının çalıştırılabilir dosya ile aynı dizinde bulunması gerekir.
 
-### Quick Run
-1. Ensure `dpibypass.exe`, `WinDivert.dll`, `WinDivert64.sys`, and `config.json` are in the same directory.
-2. Double-click **`launch-discord.bat`** (or **`start-bypass.bat`**).
-3. Open `http://127.0.0.1:8787` in your browser to inspect real-time packet metrics.
+### Hızlı Çalıştırma
+1. `dpibypass.exe`, `WinDivert.dll`, `WinDivert64.sys` ve `config.json` dosyalarının aynı klasörde olduğundan emin olun.
+2. **`launch-discord.bat`** (veya **`start-bypass.bat`**) dosyasına çift tıklayın.
+3. Tarayıcınızda `http://127.0.0.1:8787` adresini açarak anlık paket metriklerini izleyin.
 
 ---
 
-**Explore the Technical Documentation:**
-* [1. Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting)
-* [2. Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync)
-* [3. ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN))
-* [4. Anti-Cheat & Troubleshooting Guide](Anti-Cheat-&-Troubleshooting)
+<a id="english-documentation-summary"></a>
 
+## 🇬🇧 English Documentation Summary
+
+Welcome to the technical documentation wiki for **dpibypass**, an open-source, pure Go wire-level Deep Packet Inspection (DPI) evasion engine and resilient DNS bridge designed specifically for Windows x64.
+
+### English Technical Documentation Index:
+* [1. Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting)
+  * Pure Go WinDivert ABI harness (zero CGO / standard syscall interface).
+  * 64 KiB buffer management for Windows Large Send Offload (LSO/TSO).
+  * Multi-packet `X25519MLKEM768` Post-Quantum TLS 1.3 ClientHello handling.
+  * Packet 2 TCP sequence continuation tracking (`pqPacketTracker`).
+  * `sni-mid` out-of-order TCP segmentation and MTU `<= 1400` clamping.
+  * Low-TTL middlebox poisoning (fake dummy packet synthesis).
+* [2. Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync)
+  * Zero-DNS bootstrap DoH resolver using direct Anycast HTTPS (`1.1.1.1` / `8.8.8.8`).
+  * Automated atomic `# BEGIN DPIBYPASS MANAGED HOSTS` synchronization with backup.
+  * Kaspersky & third-party antivirus WFP `impostor` UDP-53 capture.
+  * Inbound TCP `RST+ACK` sinkhole killer (`195.175.254.2`) and rate-limited DNS flusher.
+  * IPv6 Happy Eyeballs fallback (RFC 8305) via IPv6 TCP SYN suppression and DNS NODATA.
+* [3. ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN))
+  * Middlebox topologies for Turkish ISPs: Türk Telekom, Turkcell Superonline, Vodafone Net, Türksat Kablonet, and TurkNet.
+  * Automated multi-profile benchmark with `.\test-live.ps1`.
+  * Automated hop-count tuning via `.\dpibypass.exe tune --domains discord.com,www.roblox.com --apply`.
+* [4. Anti-Cheat & Troubleshooting Guide](Anti-Cheat-&-Troubleshooting)
+  * Embedded loopback WebUI (`http://127.0.0.1:8787`) with CSRF & DNS-rebinding defense.
+  * Anti-Cheat Safe Mode (`Pause / Resume Driver` toggle) for Easy Anti-Cheat, BattlEye, and Vanguard.
+  * Unified 3-phase crash recovery (`stop-and-recover.bat` & `dpibypass recover`).
+  * Comprehensive troubleshooting matrix for common network and driver conditions.

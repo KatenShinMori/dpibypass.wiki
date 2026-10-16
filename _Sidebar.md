@@ -1,4 +1,33 @@
-### [dpibypass Documentation](Home)
+### 🇹🇷 [Türkçe Wiki](Home)
+
+* **[Ana Sayfa / Genel Bakış](Home)**
+* **[Mimari ve Post-Quantum Bölme](Mimari-ve-Post-Quantum-Bolme)**
+  * Saf Go WinDivert ABI (Sıfır CGO)
+  * 64 KiB LSO Arabellek Yönetimi
+  * `X25519MLKEM768` Çok Paket TLS 1.3
+  * Paket 2 TCP Sıra Devamlılığı Takibi
+  * `sni-mid` Sırasız Segmentasyon
+  * Düşük TTL ile DPI Zehirleme
+* **[Sıfır-DNS, DoH ve Hosts Senkronizasyonu](Sifir-DNS-DoH-ve-Hosts-Senkronizasyonu)**
+  * Doğrudan Anycast DoH İstemcisi
+  * Otomatik Windows `hosts` Senkronizasyonu
+  * Antivirüs WFP `impostor` Yakalama
+  * `195.175.254.2` Gelen RST+ACK Önleyici
+  * RFC 8305 Happy Eyeballs İyileştirmesi
+* **[ISS Ayarlama Rehberi](ISS-Ayarlama-Rehberi)**
+  * ISS Altyapı Özellikleri (TT, Superonline vb.)
+  * Otomatik `test-live.ps1` Kıyaslaması
+  * Otomatik Sekme Ayarlayıcı (`dpibypass tune`)
+  * Adım Adım ISS Optimizasyonu
+* **[Anti-Cheat ve Sorun Giderme](Anti-Cheat-ve-Sorun-Giderme)**
+  * WebUI Hile Koruması Güvenli Modu
+  * `Pause / Resume Driver` Mekanizması
+  * 3 Aşamalı Birleşik Kurtarma (`recover`)
+  * Sorun Giderme Matrisi
+
+---
+
+### 🇬🇧 [English Wiki](Home#english-documentation-summary)
 
 * **[Home / Overview](Home)**
 * **[Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting)**
@@ -18,7 +47,7 @@
   * Middlebox Topologies (TT, Superonline, etc.)
   * Automated `test-live.ps1` Benchmark
   * Automated CLI Hop Tuner (`dpibypass tune`)
-  * Türkçe Yapılandırma Rehberi
+  * Step-by-Step ISP Tuning Guide
 * **[Anti-Cheat & Troubleshooting](Anti-Cheat-&-Troubleshooting)**
   * WebUI Anti-Cheat Safe Mode
   * `Pause / Resume Driver` Mechanism
@@ -26,4 +55,4 @@
   * Troubleshooting Matrix
 
 ---
-*Repository: [KatenShinMori/dpibypass](https://github.com/KatenShinMori/dpibypass)*
+*Proje Deposu / Repository: [KatenShinMori/dpibypass](https://github.com/KatenShinMori/dpibypass)*

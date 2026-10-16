@@ -1,4 +1,4 @@
-[← ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN)) • [Wiki Home](Home)
+[← ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN)) • [Wiki Home](Home) | [🇹🇷 Türkçe Sürüm](Anti-Cheat-ve-Sorun-Giderme)
 
 # Anti-Cheat & Troubleshooting Guide
 
@@ -167,5 +167,5 @@ Recovery operation complete.
 
 ---
 
-[← ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN)) • [Wiki Home](Home)
+[← ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN)) • [Wiki Home](Home) | [🇹🇷 Türkçe Sürüm](Anti-Cheat-ve-Sorun-Giderme)
 

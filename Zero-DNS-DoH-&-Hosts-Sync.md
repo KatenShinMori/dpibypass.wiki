@@ -1,4 +1,4 @@
-[← Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting) • [Wiki Home](Home) • [ISP Tuning Guide (TR & EN) →](ISP-Tuning-Guide-(TR-&-EN))
+[← Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting) • [Wiki Home](Home) • [ISP Tuning Guide (TR & EN) →](ISP-Tuning-Guide-(TR-&-EN)) | [🇹🇷 Türkçe Sürüm](Sifir-DNS-DoH-ve-Hosts-Senkronizasyonu)
 
 # Zero-DNS, DoH & Windows Hosts Sync Deep Dive
 
@@ -208,4 +208,4 @@ The client operating system's Happy Eyeballs algorithm immediately falls back to
 
 ---
 
-[← Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting) • [Wiki Home](Home) • [ISP Tuning Guide (TR & EN) →](ISP-Tuning-Guide-(TR-&-EN))
+[← Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting) • [Wiki Home](Home) • [ISP Tuning Guide (TR & EN) →](ISP-Tuning-Guide-(TR-&-EN)) | [🇹🇷 Türkçe Sürüm](Sifir-DNS-DoH-ve-Hosts-Senkronizasyonu)

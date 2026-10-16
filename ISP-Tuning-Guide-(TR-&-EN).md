@@ -1,4 +1,4 @@
-[← Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync) • [Wiki Home](Home) • [Anti-Cheat & Troubleshooting →](Anti-Cheat-&-Troubleshooting)
+[← Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync) • [Wiki Home](Home) • [Anti-Cheat & Troubleshooting →](Anti-Cheat-&-Troubleshooting) | [🇹🇷 Türkçe Sürüm](ISS-Ayarlama-Rehberi)
 
 # ISP Tuning Guide / ISS Yapılandırma Rehberi (TR & EN)
 
@@ -141,5 +141,5 @@ TTL (Time-To-Live / Yaşam Süresi), bir ağ paketinin yönlendiricilerden (rout
 
 ---
 
-[← Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync) • [Wiki Home](Home) • [Anti-Cheat & Troubleshooting →](Anti-Cheat-&-Troubleshooting)
+[← Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync) • [Wiki Home](Home) • [Anti-Cheat & Troubleshooting →](Anti-Cheat-&-Troubleshooting) | [🇹🇷 Türkçe Sürüm](ISS-Ayarlama-Rehberi)
 

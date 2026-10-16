@@ -1,4 +1,4 @@
-[← Wiki Home](Home) • [Zero-DNS, DoH & Hosts Sync →](Zero-DNS-DoH-&-Hosts-Sync)
+[← Wiki Home](Home) • [Zero-DNS, DoH & Hosts Sync →](Zero-DNS-DoH-&-Hosts-Sync) | [🇹🇷 Türkçe Sürüm](Mimari-ve-Post-Quantum-Bolme)
 
 # Architecture & Post-Quantum Splitting Deep Dive
 
@@ -209,5 +209,5 @@ The fake packet reaches the ISP middlebox located at hop 3 or 4, satisfies its i
 
 ---
 
-[← Wiki Home](Home) • [Zero-DNS, DoH & Hosts Sync →](Zero-DNS-DoH-&-Hosts-Sync)
+[← Wiki Home](Home) • [Zero-DNS, DoH & Hosts Sync →](Zero-DNS-DoH-&-Hosts-Sync) | [🇹🇷 Türkçe Sürüm](Mimari-ve-Post-Quantum-Bolme)
 
