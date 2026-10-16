@@ -1,3 +1,5 @@
+[← Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync) • [Wiki Home](Home) • [Anti-Cheat & Troubleshooting →](Anti-Cheat-&-Troubleshooting)
+
 # ISP Tuning Guide / ISS Yapılandırma Rehberi (TR & EN)
 
 This guide provides technical tuning profiles, diagnostics procedures, and live benchmark instructions for major Turkish Internet Service Providers (ISPs), including **Türk Telekom**, **Turkcell Superonline**, **Vodafone Net**, **Türksat Kablonet**, and **TurkNet**.
@@ -133,6 +135,11 @@ TTL (Time-To-Live / Yaşam Süresi), bir ağ paketinin yönlendiricilerden (rout
 2. Tüm profiller sırayla test edilir. Yeşil `[SUCCESS]` alan profili tespit edin.
 3. Otomatik kalibrasyon için şu komutu verin:
    ```powershell
-   .\dpibypass.exe tune --domains discord.com,updates.discord.com --apply
+   .\dpibypass.exe tune --domains discord.com,www.roblox.com --apply
    ```
 4. Artık **`launch-discord.bat`** ile Discord'u sorunsuz şekilde başlatabilirsiniz!
+
+---
+
+[← Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync) • [Wiki Home](Home) • [Anti-Cheat & Troubleshooting →](Anti-Cheat-&-Troubleshooting)
+

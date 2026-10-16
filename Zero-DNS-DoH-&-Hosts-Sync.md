@@ -1,3 +1,5 @@
+[← Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting) • [Wiki Home](Home) • [ISP Tuning Guide (TR & EN) →](ISP-Tuning-Guide-(TR-&-EN))
+
 # Zero-DNS, DoH & Windows Hosts Sync Deep Dive
 
 This document details how `dpibypass` neutralizes DNS tampering, prevents ISP sinkhole hijacking, integrates with the Windows Filtering Platform (WFP) alongside third-party antivirus software, and maintains clean domain resolution for restricted services.
@@ -28,7 +30,7 @@ If Discord launches while the system DNS resolver is poisoned:
 
 ## 2. Zero-DNS Bootstrap DoH Client
 
-To eliminate the dependency on local DNS resolvers (which might be poisoned or intercepted before the bypass engine initializes), `dpibypass` implements a **Zero-DNS Bootstrap DoH Client** in `internal/dnsdoh`.
+To eliminate the dependency on local DNS resolvers (which might be poisoned or intercepted before the bypass engine initializes), `dpibypass` implements a **Zero-DNS Bootstrap DoH Client** in `internal/dnsdoh/client.go`.
 
 ### Hardcoded Anycast HTTPS Endpoints
 Rather than querying standard system resolvers to find the IP of `cloudflare-dns.com` or `dns.google`, the DoH client connects directly to hardcoded Anycast IPv4 addresses over HTTPS:
@@ -36,15 +38,27 @@ Rather than querying standard system resolvers to find the IP of `cloudflare-dns
 * **Google:** `https://8.8.8.8/dns-query` and `https://8.8.4.4/dns-query` (Host: `dns.google`)
 
 ```go
-// Transport configured with direct Anycast IP dialers
-transport := &http.Transport{
-    DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-        // Dial Anycast IPs directly without triggering OS DNS lookups
-        return dialer.DialContext(ctx, "tcp", "1.1.1.1:443")
+// Isolated dialer that strictly forbids OS DNS resolution
+dialer := &net.Dialer{
+    Timeout:   timeout,
+    KeepAlive: 30 * time.Second,
+    Resolver: &net.Resolver{
+        PreferGo: true,
+        Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+            return nil, errors.New("DoH client must never invoke DNS resolver")
+        },
     },
-    TLSClientConfig: &tls.Config{
-        ServerName: "cloudflare-dns.com", // Preserves TLS Certificate Verification
-    },
+}
+
+// Dial Anycast IPs directly without triggering OS DNS lookups
+targetAddr := net.JoinHostPort(bootstrapIP, port) // e.g., "1.1.1.1:443"
+conn, err := dialer.DialContext(ctx, "tcp", targetAddr)
+
+// Strict TLS certificate verification against the official endpoint domain
+tlsConfig := &tls.Config{
+    ServerName:         host,  // e.g. "cloudflare-dns.com"
+    InsecureSkipVerify: false, // Strict validation against Mozilla/Windows root CAs
+    MinVersion:         tls.VersionTLS12,
 }
 ```
 
@@ -109,13 +123,13 @@ outbound and !impostor and udp.DstPort == 53   <-- BUG!
 The packet is ignored by WinDivert because `impostor` is true! As a result, the DNS query bypasses the local DoH bridge, reaches the ISP middlebox, and gets poisoned.
 
 ### The `dpibypass` Solution
-In `internal/divert/types_windows.go`, `FilterOutboundWithDNS` explicitly exempts UDP port 53 from the `!impostor` requirement:
+In `internal/divert/types_windows.go`, `FilterOutboundWithDNS` explicitly exempts UDP port 53 from the `!impostor` requirement and also captures TCP port 53:
 
-```text
-outbound and !loopback and ((udp and udp.DstPort == 53) or (!impostor and ((ip and tcp and ...))))
+```go
+FilterOutboundWithDNS = "outbound and !loopback and ((udp and udp.DstPort == 53) or (!impostor and ((ip and tcp and (ip.DstAddr == 195.175.254.2 or tcp.DstPort == 53 or ((ip.DstAddr != 1.1.1.1 and ip.DstAddr != 1.0.0.1 and ip.DstAddr != 8.8.8.8 and ip.DstAddr != 8.8.4.4) and (tcp.DstPort == 80 or tcp.DstPort == 443) and tcp.PayloadLength > 0))) or (ipv6 and tcp and (((tcp.DstPort == 80 or tcp.DstPort == 443) and (tcp.Syn or tcp.PayloadLength > 0)) or tcp.DstPort == 53)) or (udp and udp.DstPort == 443))))"
 ```
 
-By structuring the boolean logic so that `(udp and udp.DstPort == 53)` matches regardless of the `impostor` flag, `dpibypass` reliably intercepts DNS queries even when security suites like Kaspersky re-inject them.
+By structuring the boolean logic so that `(udp and udp.DstPort == 53)` matches regardless of the `impostor` flag, `dpibypass` reliably intercepts DNS queries even when security suites like Kaspersky re-inject them. In addition, capturing `tcp.DstPort == 53` prevents RFC 7766 TCP DNS fallbacks from leaking to ISP sinkholes.
 
 ---
 
@@ -147,16 +161,31 @@ In `internal/packetlab/ipv4_tcp.go`:
 ```go
 func SynthesizeInboundTCPRSTPacket(origPacket []byte) ([]byte, error) {
     // 1. Swap Source and Destination IPs
-    srcIP := origPacket[16:20] // 195.175.254.2 becomes Source
-    dstIP := origPacket[12:16] // Client IP becomes Destination
+    srcIP := origPacket[16:20] // 195.175.254.2 becomes Source IP
+    dstIP := origPacket[12:16] // Client IP becomes Destination IP
 
     // 2. Swap Source and Destination Ports
-    srcPort := origPacket[ihl+2 : ihl+4]
-    dstPort := origPacket[ihl : ihl+2]
+    srcPort := binary.BigEndian.Uint16(origPacket[ihl+2 : ihl+4]) // Original DstPort becomes SrcPort
+    dstPort := binary.BigEndian.Uint16(origPacket[ihl : ihl+2])   // Original SrcPort becomes DstPort
 
-    // 3. Set TCP Flags to RST | ACK
-    // 4. Calculate AckNum = origSeq + payloadLen (or + 1 for SYN)
-    // 5. Inject with Outbound = false (Inbound to local stack)
+    // 3. RFC 793 Sequence & Acknowledgment Arithmetic
+    origSeq := binary.BigEndian.Uint32(origPacket[ihl+4 : ihl+8])
+    origAck := binary.BigEndian.Uint32(origPacket[ihl+8 : ihl+12])
+
+    ackInc := uint32(1)
+    if payloadLen > 1 {
+        ackInc = uint32(payloadLen)
+    }
+
+    return BuildIPv4TCPPacket(PacketConfig{
+        SrcIP:    srcIP,
+        DstIP:    dstIP,
+        SrcPort:  srcPort,
+        DstPort:  dstPort,
+        SeqNum:   origAck,
+        AckNum:   origSeq + ackInc,
+        TCPFlags: TCPFlagRST | TCPFlagACK,
+    })
 }
 ```
 
@@ -176,3 +205,7 @@ If an ISP routes IPv6 traffic through unbypassed middleboxes or drops IPv6 packe
 2. **Outbound IPv6 TCP SYN Suppression:** In `FilterOutboundProduction`, outbound IPv6 TCP SYN packets on ports 80 and 443 are captured and dropped (`ActionDropIPv6TCP`).
 
 The client operating system's Happy Eyeballs algorithm immediately falls back to the protected IPv4 wire path without user-perceptible delay.
+
+---
+
+[← Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting) • [Wiki Home](Home) • [ISP Tuning Guide (TR & EN) →](ISP-Tuning-Guide-(TR-&-EN))

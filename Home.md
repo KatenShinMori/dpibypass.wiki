@@ -111,3 +111,12 @@ The project includes pre-configured, auto-elevating batch scripts and PowerShell
 1. Ensure `dpibypass.exe`, `WinDivert.dll`, `WinDivert64.sys`, and `config.json` are in the same directory.
 2. Double-click **`launch-discord.bat`** (or **`start-bypass.bat`**).
 3. Open `http://127.0.0.1:8787` in your browser to inspect real-time packet metrics.
+
+---
+
+**Explore the Technical Documentation:**
+* [1. Architecture & Post-Quantum Splitting](Architecture-&-Post-Quantum-Splitting)
+* [2. Zero-DNS, DoH & Hosts Sync](Zero-DNS-DoH-&-Hosts-Sync)
+* [3. ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN))
+* [4. Anti-Cheat & Troubleshooting Guide](Anti-Cheat-&-Troubleshooting)
+

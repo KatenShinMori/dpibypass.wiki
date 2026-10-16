@@ -1,3 +1,5 @@
+[← Wiki Home](Home) • [Zero-DNS, DoH & Hosts Sync →](Zero-DNS-DoH-&-Hosts-Sync)
+
 # Architecture & Post-Quantum Splitting Deep Dive
 
 This document provides an in-depth technical analysis of the packet-level evasion mechanisms implemented in `dpibypass`, focusing on the pure Go kernel harness, Windows Large Send Offload (LSO) buffer mechanics, Post-Quantum TLS 1.3 multi-packet fragmentation, out-of-order segmentation, and middlebox state poisoning.
@@ -11,7 +13,7 @@ Many Windows packet-capture applications rely on C/C++ or CGO bindings to interf
 ### Why Zero CGO Matters
 * **No MinGW/GCC Toolchain Dependency:** The entire binary compiles using standard `go build`, guaranteeing reproducible builds and minimal binary size (~8 MB).
 * **Direct Goroutine Integration:** Packet interception loops run within Go's native runtime, allowing efficient concurrency, atomic metric collection, and structured cancellation via Go `context.Context`.
-* **Zero Runtime Overhead:** Syscalls invoke WinDivert's entry points (`WinDivertOpen`, `WinDivertRecvEx`, `WinDivertSendEx`, `WinDivertClose`) directly via `syscall.LazyProc`.
+* **Zero Runtime Overhead:** Syscalls invoke WinDivert's entry points (`WinDivertOpen`, `WinDivertRecv`, `WinDivertSend`, `WinDivertClose`, `WinDivertSetParam`) directly via `syscall.LazyProc` (`internal/divert/divert_windows.go`).
 
 ### WinDivert Interception Architecture
 The kernel driver `WinDivert64.sys` installs a Windows Filtering Platform (WFP) callout. In `internal/divert/types_windows.go`, the production filter string is defined:
@@ -23,14 +25,14 @@ FilterOutboundProduction = "outbound and !impostor and !loopback and ((ip and tc
 ### 64 KiB LSO / TSO Buffer Management
 Modern network interface cards (NICs) utilize **Large Send Offload (LSO)** or **TCP Segmentation Offload (TSO)**. The Windows TCP stack does not fragment outbound data into MTU-sized packets immediately; instead, it hands packet bursts up to **65,535 bytes** (64 KiB) directly down to the WFP layer before the NIC hardware performs segmentation.
 
-If a capture harness allocates only standard 1500-byte MTU buffers, `WinDivertRecvEx` fails with `ERROR_INSUFFICIENT_BUFFER` (Windows error code `0x7A`), causing packet drops and connection hangs.
+If a capture harness allocates only standard 1500-byte MTU buffers, `WinDivertRecv` fails with `ERROR_INSUFFICIENT_BUFFER` (Windows error code `0x7A`), causing packet drops and connection hangs.
 
 `dpibypass` resolves this by allocating **65,535-byte receive buffers** per processing goroutine:
 ```go
 const MaxPacketSize = 65535
 
 buffer := make([]byte, MaxPacketSize)
-recvLen, err := divert.RecvEx(handle, buffer, &addr)
+recvLen, err := divert.Recv(handle, buffer, &addr)
 ```
 When an LSO packet contains a TLS ClientHello, `dpibypass` processes and subsegments it cleanly into bounded units before injecting it back onto the wire.
 
@@ -204,3 +206,8 @@ The fake packet reaches the ISP middlebox located at hop 3 or 4, satisfies its i
 * **`wrong-chksum`:** Fake packet generated with an invalid RFC 793 TCP checksum. Middleboxes that do not verify checksums accept the fake packet; the destination OS drops it on arrival.
 * **`both`:** Combines low-TTL with a bad checksum for multi-layered evasion.
 * **`multi-ttl`:** Injects two consecutive fake packets at different TTLs (e.g. TTL 4 and TTL 3) to protect against Equal-Cost Multi-Path (ECMP) route shifts.
+
+---
+
+[← Wiki Home](Home) • [Zero-DNS, DoH & Hosts Sync →](Zero-DNS-DoH-&-Hosts-Sync)
+

@@ -1,3 +1,5 @@
+[← ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN)) • [Wiki Home](Home)
+
 # Anti-Cheat & Troubleshooting Guide
 
 This guide covers kernel anti-cheat compatibility, how to use the embedded WebUI's Anti-Cheat Safe Mode (`Pause / Resume Driver`), unified system recovery procedures via `stop-and-recover.bat`, and solutions for common operational issues.
@@ -162,3 +164,8 @@ Recovery operation complete.
   }
   ```
   Run `dpibypass recover` and restart `start-bypass.bat` to re-sync the hosts file cleanly.
+
+---
+
+[← ISP Tuning Guide (TR & EN)](ISP-Tuning-Guide-(TR-&-EN)) • [Wiki Home](Home)
+
